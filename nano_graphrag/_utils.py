@@ -47,15 +47,51 @@ def compute_mdhash_id(content, prefix: str = ""):
 
 
 def write_json(json_obj, file_name):
-    with open(file_name, "w") as f:
+    with open(file_name, "w", encoding='utf-8') as f:
         json.dump(json_obj, f, indent=2, ensure_ascii=False)
 
 
 def load_json(file_name):
     if not os.path.exists(file_name):
         return None
-    with open(file_name) as f:
-        return json.load(f)
+    try:
+        with open(file_name, encoding='utf-8') as f:
+            return json.load(f)
+    except json.JSONDecodeError as e:
+        # Handle corrupted JSON files
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.warning(
+            f"Corrupted JSON file detected: {file_name}. "
+            f"JSON decode error: {e}. "
+            "This may have been caused by an interrupted write operation. "
+            "Backing up the corrupted file and starting fresh."
+        )
+
+        # Create backup of corrupted file
+        backup_file = f"{file_name}.corrupted.{int(__import__('time').time())}"
+        try:
+            import shutil
+            shutil.copy2(file_name, backup_file)
+            logger.info(f"Corrupted file backed up as: {backup_file}")
+        except Exception as backup_error:
+            logger.warning(f"Failed to create backup: {backup_error}")
+
+        # Remove the corrupted file so a new one can be created
+        try:
+            os.remove(file_name)
+            logger.info(f"Removed corrupted file: {file_name}")
+        except Exception as remove_error:
+            logger.error(f"Failed to remove corrupted file: {remove_error}")
+
+        # Return empty data so the system can start fresh
+        return None
+    except Exception as e:
+        # Handle other file reading errors
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error reading JSON file {file_name}: {e}")
+        return None
 
 
 # it's dirty to type, so it's a good way to have fun

@@ -6,7 +6,7 @@ from functools import partial
 from typing import Type, cast
 
 
-from ._llm import gpt_4o_complete, gpt_4o_mini_complete, openai_embedding
+from ._llm import gpt_4o_complete, gpt_4o_mini_complete, openai_embedding, qwen_30b_complete, qwen_embedding
 from ._op import (
     chunking_by_token_size,
     extract_entities,
@@ -79,6 +79,11 @@ class GraphRAG:
     cheap_model_max_token_size: int = 32768
     cheap_model_max_async: int = 16
 
+    # Query response model (can be different from graph construction models)
+    query_model_func: callable = None  # If None, uses best_model_func for queries
+    query_model_max_token_size: int = 32768
+    query_model_max_async: int = 16
+
     # storage
     key_string_value_json_storage_cls: Type[BaseKVStorage] = JsonKVStorage
     vector_db_storage_cls: Type[BaseVectorStorage] = MilvusLiteStorge
@@ -140,6 +145,20 @@ class GraphRAG:
             partial(self.cheap_model_func, hashing_kv=self.llm_response_cache)
         )
 
+        # Set up query model (defaults to best_model_func if not specified)
+        if self.query_model_func is None:
+            self.query_model_func = self.best_model_func
+        else:
+            self.query_model_func = limit_async_func_call(self.query_model_max_async)(
+                partial(self.query_model_func, hashing_kv=self.llm_response_cache)
+            )
+
+        # Auto-configure embedding function based on query model
+        # If using Qwen for queries, also use Qwen for embeddings
+        if self.query_model_func == qwen_30b_complete and self.embedding_func == openai_embedding:
+            logger.info("Auto-configuring Qwen embeddings to match Qwen query model")
+            self.embedding_func = qwen_embedding
+
     def insert(self, string_or_strings):
         loop = asyncio.get_event_loop()
         return loop.run_until_complete(self.ainsert(string_or_strings))
@@ -151,6 +170,11 @@ class GraphRAG:
     async def aquery(self, query: str, param: QueryParam = QueryParam()):
         if param.mode == "local" and not self.enable_local:
             raise ValueError("enable_local is False, cannot query in local mode")
+
+        # Create config with query-specific model for response generation
+        query_config = asdict(self)
+        query_config["query_model_func"] = self.query_model_func
+
         if param.mode == "local":
             response = await local_query(
                 query,
@@ -159,7 +183,7 @@ class GraphRAG:
                 self.community_reports,
                 self.text_chunks,
                 param,
-                asdict(self),
+                query_config,
             )
         elif param.mode == "global":
             response = await global_query(
@@ -169,7 +193,7 @@ class GraphRAG:
                 self.community_reports,
                 self.text_chunks,
                 param,
-                asdict(self),
+                query_config,
             )
         else:
             raise ValueError(f"Unknown mode {param.mode}")
@@ -231,6 +255,21 @@ class GraphRAG:
         )
         if self.llm_response_cache is not None:
             await self.llm_response_cache.index_done_callback()
+
+        # Log graph statistics after entity extraction
+        graph = self.chunk_entity_relation_graph._graph
+        num_nodes = graph.number_of_nodes()
+        num_edges = graph.number_of_edges()
+        logger.info(
+            f"[Entity Extraction Complete] Graph stats: {num_nodes} nodes, {num_edges} edges"
+        )
+        if num_nodes == 0:
+            logger.warning(
+                "No entities were extracted from the input text. "
+                "This may indicate: (1) The text is too short or contains no extractable entities, "
+                "(2) The entity extraction prompt is not working well with the current LLM, "
+                "(3) The LLM response format doesn't match expectations."
+            )
 
         # ---------- update clusterings of graph
         logger.info("[Community Report]...")

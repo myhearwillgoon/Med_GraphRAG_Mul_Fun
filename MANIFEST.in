@@ -1,0 +1,29 @@
+# Include documentation
+include README.md
+include LICENSE
+
+# Include configuration files
+include pyproject.toml
+include medgraphrag.yml
+include medgraphrag_gpu.yml
+
+# Include example data (but exclude large files)
+include dataset_ex/report_0.txt
+global-exclude *.db
+global-exclude *.log
+global-exclude __pycache__
+global-exclude *.pyc
+global-exclude .git*
+
+# Include additional package data
+recursive-include nano_graphrag *.py
+recursive-include camel *.py
+recursive-include camel *.yaml
+recursive-include camel *.json
+
+# Exclude development files
+exclude .gitignore
+exclude .spec-workflow/
+exclude test_*.py
+exclude *.sh
+exclude Dockerfile

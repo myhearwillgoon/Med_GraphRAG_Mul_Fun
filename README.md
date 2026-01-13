@@ -3,6 +3,66 @@ We build a Graph RAG System specifically for the medical domain.
 
 Check our paper here: https://arxiv.org/abs/2408.04187
 
+## Installation
+
+### Quick Start (Python 3.13 Compatible)
+
+```bash
+# Navigate to project directory
+cd "D:\Meta Chip\Medical_Graphrag\Medical-Graph-RAG"
+
+# Install in development mode (minimal dependencies)
+pip install -e .
+
+# Or install from requirements.txt (same minimal setup)
+pip install -r requirements.txt
+
+# Test the installation
+python test_qwen_simple.py
+```
+
+### Using OpenRouter Qwen for Query Responses
+
+```bash
+# OpenRouter API is pre-configured with your API key
+# Run with OpenRouter Qwen integration
+python test_openrouter_simple.py
+
+# Or use the simple mode (requires additional setup)
+python run.py -simple True -use_qwen
+```
+
+**OpenRouter Configuration:**
+- **API Key:** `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`
+- **Chat Model:** `qwen/qwen3-30b-a3b` (for query responses)
+- **Embedding Model:** `qwen/qwen3-embedding-4b` (for text embeddings)
+- **Base URL:** `https://openrouter.ai/api/v1`
+
+### Alternative Installation Methods
+
+```bash
+# With development dependencies (includes pytest, black, etc.)
+pip install -e ".[dev]"
+
+# Using conda (from existing environment file)
+conda env create -f medgraphrag.yml
+conda activate medgraphrag
+```
+
+### Detailed Installation Guide
+
+For comprehensive installation instructions, troubleshooting, and configuration details, see [`INSTALLATION_GUIDE.md`](INSTALLATION_GUIDE.md).
+
+### Testing Installation
+
+```bash
+# Quick functionality test (Python 3.13 compatible)
+python test_qwen_simple.py
+
+# Full integration test (requires additional dependencies)
+python test_qwen_integration.py
+```
+
 ## Demo
 a docker demo is here: https://hub.docker.com/repository/docker/jundewu/medrag-post/general
  
@@ -16,6 +76,41 @@ this demo used web-based searches on PubMed instead of locally storing medical p
 2. export OPENAI_API_KEY = your OPENAI_API_KEY
 
 3. python run.py -simple True (now using ./dataset_ex/report_0.txt as RAG doc, "What is the main symptom of the patient?" as the prompt, change the prompt in run.py as you like.)
+
+### Using Qwen 3-30B for Query Responses
+
+The system now supports using Qwen 3-30B specifically for query responses while keeping OpenAI models for knowledge graph generation and embeddings:
+
+1. Set Qwen environment variables:
+```bash
+export QWEN_API_BASE="http://your-qwen-server:8333"
+export QWEN_API_KEY="your-qwen-api-key"
+export QWEN_MODEL="qwen3-30b"  # optional, defaults to qwen3-30b
+```
+
+2. Run with Qwen for query responses:
+```bash
+python run.py -simple True -use_qwen
+```
+
+This configuration will:
+- Use OpenAI GPT-4o/GPT-4o-mini for graph construction and entity extraction
+- Use OpenAI text-embedding-3-small for embeddings
+- Use Qwen 3-30B only for generating final query responses
+
+### Testing the Integration
+
+Run the integration tests to validate Qwen functionality:
+
+```bash
+python test_qwen_integration.py
+```
+
+The tests will validate:
+- Qwen client initialization
+- Error handling and fallback responses
+- GraphRAG integration with Qwen
+- OpenAI fallback for graph operations
 
 ## Build from scratch (Complete Graph RAG flow in the paper)
 

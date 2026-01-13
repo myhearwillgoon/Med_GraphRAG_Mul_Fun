@@ -696,7 +696,8 @@ async def local_query(
     query_param: QueryParam,
     global_config: dict,
 ) -> str:
-    use_model_func = global_config["best_model_func"]
+    # Use query-specific model if available, otherwise fall back to best_model_func
+    use_model_func = global_config.get("query_model_func", global_config["best_model_func"])
     context = await _build_local_query_context(
         query,
         knowledge_graph_inst,
@@ -777,7 +778,8 @@ async def global_query(
     }
     if not len(community_schema):
         return PROMPTS["fail_response"]
-    use_model_func = global_config["best_model_func"]
+    # Use query-specific model if available, otherwise fall back to best_model_func
+    use_model_func = global_config.get("query_model_func", global_config["best_model_func"])
 
     sorted_community_schemas = sorted(
         community_schema.items(),

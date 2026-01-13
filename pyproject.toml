@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medical-graph-rag"
+version = "0.1.0"
+description = "Medical Graph RAG system with Qwen integration for safe medical language models"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Medical Graph RAG Team"},
+]
+maintainers = [
+    {name = "Medical Graph RAG Team"},
+]
+keywords = ["medical", "graph-rag", "llm", "qwen", "healthcare", "ai"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Healthcare Industry",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    # Essential core dependencies only (Python 3.13 compatible)
+    "numpy",
+    "networkx",
+    "pymilvus",
+    "openai",
+    "requests",
+    "aiofiles",
+    "tqdm",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=22.0.0",
+    "isort>=5.10.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/MedicineToken/Medical-Graph-RAG"
+Repository = "https://github.com/MedicineToken/Medical-Graph-RAG"
+Issues = "https://github.com/MedicineToken/Medical-Graph-RAG/issues"
+Documentation = "https://github.com/MedicineToken/Medical-Graph-RAG#readme"
+
+[project.scripts]
+medgraphrag = "run:main"
+medgraphrag-simple = "run:simple_main"
+
+[tool.setuptools]
+zip-safe = false
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["nano_graphrag*", "camel*"]
+exclude = ["test*", "tests*", "docs*", "scripts*"]
+
+[tool.setuptools.package-data]
+"nano_graphrag" = ["prompt.py"]
+"camel" = ["prompts/*.py", "toolkits/open_api_specs/*"]

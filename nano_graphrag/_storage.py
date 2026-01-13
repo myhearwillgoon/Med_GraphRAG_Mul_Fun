@@ -291,12 +291,43 @@ class NetworkXStorage(BaseGraphStorage):
     async def _leiden_clustering(self):
         from graspologic.partition import hierarchical_leiden
 
+        # Check if graph is empty before clustering
+        if self._graph.number_of_nodes() == 0:
+            logger.warning(
+                f"Graph is empty (0 nodes, {self._graph.number_of_edges()} edges). "
+                "Skipping clustering. This may indicate that entity extraction failed or "
+                "the input text contains no extractable entities."
+            )
+            return
+
         graph = NetworkXStorage.stable_largest_connected_component(self._graph)
-        community_mapping = hierarchical_leiden(
-            graph,
-            max_cluster_size=self.global_config["max_graph_cluster_size"],
-            random_seed=self.global_config["graph_cluster_seed"],
-        )
+        
+        # Check if the largest connected component is empty
+        if graph.number_of_nodes() == 0 or graph.number_of_edges() == 0:
+            logger.warning(
+                f"Largest connected component is empty (0 nodes, {graph.number_of_edges()} edges). "
+                "Skipping clustering. The graph may contain only isolated nodes without edges."
+            )
+            return
+
+        try:
+            community_mapping = hierarchical_leiden(
+                graph,
+                max_cluster_size=self.global_config["max_graph_cluster_size"],
+                random_seed=self.global_config["graph_cluster_seed"],
+            )
+        except Exception as e:
+            # Handle EmptyNetworkError and other clustering errors gracefully
+            if "EmptyNetworkError" in str(type(e).__name__) or "empty" in str(e).lower():
+                logger.warning(
+                    f"Clustering failed: {e}. Graph may be empty or too sparse. "
+                    f"Graph stats: {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges. "
+                    "Skipping clustering."
+                )
+                return
+            else:
+                # Re-raise other errors
+                raise
 
         node_communities: dict[str, list[dict[str, str]]] = defaultdict(list)
         __levels = defaultdict(set)

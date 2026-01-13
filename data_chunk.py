@@ -5,7 +5,10 @@ from langchain_core.runnables import RunnableLambda
 from langchain.chains import create_extraction_chain
 from typing import Optional, List
 from langchain.chains import create_extraction_chain_pydantic
-from langchain_core.pydantic_v1 import BaseModel
+try:
+    from pydantic import BaseModel
+except ImportError:
+    from pydantic.v1 import BaseModel  # Fallback for older pydantic
 from langchain import hub
 import os
 from dataloader import load_high

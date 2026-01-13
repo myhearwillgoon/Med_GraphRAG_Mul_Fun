@@ -1,0 +1,29 @@
+# Essential core dependencies for Medical Graph RAG (Python 3.13 compatible)
+numpy
+networkx
+pymilvus
+openai
+requests
+aiofiles
+tqdm
+pyyaml
+
+# Optional dependencies for full functionality
+# pandas
+# faiss-cpu
+# neo4j
+# httpx
+# torch
+# transformers
+# sentence-transformers
+# tiktoken
+# scikit-learn
+# scipy
+# python-docx
+# openpyxl
+# beautifulsoup4
+# matplotlib
+# seaborn
+# fastapi
+# uvicorn
+# pydantic
